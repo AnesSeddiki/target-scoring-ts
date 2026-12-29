@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Target {
+  id               Int      @id @default(autoincrement())
+  siren            String   @unique
+  nom              String
+  entite           String
+  chiffreAffaires  Int?     @map("chiffre_affaires")
+  effectif         Int?
+  naf              String?
+  region           String?
+  resultatNet      Int?     @map("resultat_net")
+
+  // Provenance of the values enrichment can fill (effectif / resultat_net).
+  effectifSource      String?   @map("effectif_source")
+  effectifFetchedAt   DateTime? @map("effectif_fetched_at")
+  resultatNetSource   String?   @map("resultat_net_source")
+  resultatNetFetchedAt DateTime? @map("resultat_net_fetched_at")
+
+  // Last enrichment attempt: lets the UI keep showing "indisponible"
+  // (attempted and failed) instead of "inconnu" (never retrieved).
+  lastEnrichmentStatus String?   @map("last_enrichment_status")
+  lastEnrichmentAt     DateTime? @map("last_enrichment_at")
+  lastEnrichmentError  String?   @map("last_enrichment_error")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  calculations ScoreCalculation[]
+
+  @@index([entite])
+  @@map("targets")
+}
+
+model ScoringParams {
+  id                    Int      @id @default(1)
+  poidsChiffreAffaires  Int      @default(30) @map("poids_chiffre_affaires")
+  poidsEffectif         Int      @default(20) @map("poids_effectif")
+  poidsNaf              Int      @default(25) @map("poids_naf")
+  poidsRegion           Int      @default(15) @map("poids_region")
+  poidsResultatNet      Int      @default(10) @map("poids_resultat_net")
+  caMin                 Int      @default(500000) @map("ca_min")
+  caMax                 Int      @default(2000000) @map("ca_max")
+  effectifMin           Int      @default(5) @map("effectif_min")
+  effectifMax           Int      @default(30) @map("effectif_max")
+  nafPrefixes           Json     @default("[\"62\", \"63\"]") @map("naf_prefixes")
+  regionCible           String   @default("Grand Est") @map("region_cible")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@map("scoring_params")
+}
+
+model ScoreCalculation {
+  id          Int      @id @default(autoincrement())
+  targetId    Int      @map("target_id")
+  target      Target   @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  score       Int?
+  completeness Int
+  inputs      Json
+  params      Json
+  details     Json
+  unavailableCriteria Json @map("unavailable_criteria")
+  trigger     String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([targetId, createdAt])
+  @@map("score_calculations")
+}
