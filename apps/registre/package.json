@@ -1,0 +1,10 @@
+{
+  "name": "registre-mock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fictional business registry mock service (GET /registre/:siren)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
